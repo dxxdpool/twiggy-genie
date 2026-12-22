@@ -1,0 +1,48 @@
+import { z } from "zod";
+import { getDb } from "./db/client";
+import { AppError } from "./errors";
+import { userFromToken } from "./services/users";
+
+type Handler = (request: Request) => Promise<Response>;
+
+/** Wraps a route so every error becomes a clean JSON answer. */
+export function route(handler: Handler): Handler {
+  return async (request) => {
+    try {
+      return await handler(request);
+    } catch (error) {
+      if (error instanceof AppError) return errorResponse(error.status, error.code, error.message);
+      console.error(`${request.method} ${new URL(request.url).pathname} failed:`, error);
+      return errorResponse(500, "server_error", "Something went wrong on our side.");
+    }
+  };
+}
+
+function errorResponse(status: number, code: string, message: string) {
+  return Response.json({ error: { code, message } }, { status });
+}
+
+/** Reads the JSON body and checks it against a Zod schema. */
+export async function readBody<T extends z.ZodType>(request: Request, schema: T): Promise<z.output<T>> {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    throw new AppError(400, "bad_json", "The request body must be valid JSON.");
+  }
+  const result = schema.safeParse(body);
+  if (!result.success) {
+    const message = result.error.issues
+      .map((issue) => (issue.path.length ? `${issue.path.join(".")}: ${issue.message}` : issue.message))
+      .join(" ");
+    throw new AppError(400, "invalid_input", message);
+  }
+  return result.data;
+}
+
+/** Finds the user from the "Authorization: Bearer <token>" header. */
+export async function requireUser(request: Request) {
+  const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+  if (!token) throw new AppError(401, "missing_token", "Send an Authorization: Bearer <token> header.");
+  return userFromToken(getDb(), token);
+}
