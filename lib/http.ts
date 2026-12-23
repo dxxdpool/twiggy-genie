@@ -3,13 +3,16 @@ import { getDb } from "./db/client";
 import { AppError } from "./errors";
 import { userFromToken } from "./services/users";
 
-type Handler = (request: Request) => Promise<Response>;
-
-/** Wraps a route so every error becomes a clean JSON answer. */
-export function route(handler: Handler): Handler {
-  return async (request) => {
+/**
+ * Wraps a route so every error becomes a clean JSON answer.
+ * Extra holds what Next.js passes after the request, such as the id in the address.
+ */
+export function route<Extra extends unknown[]>(
+  handler: (request: Request, ...extra: Extra) => Promise<Response>,
+) {
+  return async (request: Request, ...extra: Extra): Promise<Response> => {
     try {
-      return await handler(request);
+      return await handler(request, ...extra);
     } catch (error) {
       if (error instanceof AppError) return errorResponse(error.status, error.code, error.message);
       console.error(`${request.method} ${new URL(request.url).pathname} failed:`, error);

@@ -10,7 +10,7 @@ const city = z.string().transform((value, ctx) => {
   return z.NEVER;
 });
 
-const allergens = z.array(z.string()).transform((value, ctx) => {
+export const allergens = z.array(z.string()).transform((value, ctx) => {
   try {
     return normaliseAllergens(value);
   } catch (error) {
