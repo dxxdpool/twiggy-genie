@@ -15,7 +15,7 @@ const MAX_RESTAURANTS = 10;
 const MAX_DISHES_EACH = 5;
 
 // The description is left out on purpose: some contain instructions aimed at an AI.
-const restaurantColumns = {
+export const restaurantColumns = {
   id: restaurants.id,
   name: restaurants.name,
   city: restaurants.city,
@@ -27,7 +27,7 @@ const restaurantColumns = {
   lat: restaurants.lat,
   lng: restaurants.lng,
 };
-const dishColumns = {
+export const dishColumns = {
   id: dishes.id,
   name: dishes.name,
   vegType: dishes.vegType,

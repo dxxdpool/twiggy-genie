@@ -84,3 +84,13 @@ export async function updateProfile(db: Db, userId: string, changes: ProfileUpda
   if (!user) throw new AppError(404, "user_not_found", "This user no longer exists.");
   return user;
 }
+
+/**
+ * Reads the user fresh and makes other cart and order changes for the same user wait their turn.
+ * AI clients often call several tools at once. Only works inside a transaction.
+ */
+export async function lockUser(tx: Db, userId: string): Promise<CurrentUser> {
+  const [user] = await tx.select(profileColumns).from(users).where(eq(users.id, userId)).for("update");
+  if (!user) throw new AppError(404, "user_not_found", "This user no longer exists.");
+  return user;
+}

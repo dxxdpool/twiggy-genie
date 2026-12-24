@@ -3,8 +3,10 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -12,6 +14,7 @@ import {
 // Relative paths here: drizzle-kit reads this file too, and it does not know about "@/".
 import type { City } from "../cities";
 import type { Allergen } from "../rules/allergens";
+import type { OrderSnapshot } from "../rules/orders";
 import { DIETS } from "../rules/safety";
 
 export const vegType = pgEnum("veg_type", ["veg", "egg", "nonveg"]);
@@ -76,6 +79,56 @@ export const tokens = pgTable("tokens", {
     .references(() => users.id, { onDelete: "cascade" }),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
+
+// One row per dish in a user's cart. Prices are not stored: they are read fresh from the menu.
+export const cartItems = pgTable(
+  "cart_items",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    dishId: text("dish_id")
+      .notNull()
+      .references(() => dishes.id),
+    quantity: integer("quantity").notNull(),
+    addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.dishId] })],
+);
+
+// Proof that the user was shown an exact order. place_order cannot work without one.
+export const confirmations = pgTable(
+  "confirmations",
+  {
+    id: text("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    snapshot: jsonb("snapshot").$type<OrderSnapshot>().notNull(),
+    isSecond: boolean("is_second").notNull(), // the extra "yes" for a large order
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+  },
+  (t) => [index("confirmations_user_idx").on(t.userId)],
+);
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: text("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // Unique: even a bug in our code could not turn one confirmation into two orders.
+    confirmationId: text("confirmation_id").notNull().unique(),
+    // A copy, so a later price or menu change does not rewrite past orders.
+    snapshot: jsonb("snapshot").$type<OrderSnapshot>().notNull(),
+    placedAt: timestamp("placed_at", { withTimezone: true }).notNull(),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    // No status column: the status is worked out from placedAt.
+  },
+  (t) => [index("orders_user_idx").on(t.userId, t.placedAt)],
+);
 
 export type Restaurant = typeof restaurants.$inferSelect;
 export type Dish = typeof dishes.$inferSelect;
