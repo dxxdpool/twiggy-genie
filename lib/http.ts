@@ -22,7 +22,9 @@ export function route<Extra extends unknown[]>(
 }
 
 function errorResponse(status: number, code: string, message: string) {
-  return Response.json({ error: { code, message } }, { status });
+  // The standard hint that this address needs a bearer token.
+  const headers = status === 401 ? { "WWW-Authenticate": "Bearer" } : undefined;
+  return Response.json({ error: { code, message } }, { status, headers });
 }
 
 /** Reads the JSON body and checks it against a Zod schema. */

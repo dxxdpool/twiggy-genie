@@ -35,20 +35,21 @@ const nameWords = z
 
 const spice = z.number().int().min(0).max(5);
 
+// The descriptions are what an AI reads to learn how to use each filter.
 // Every filter is optional. There is no city filter: the city comes from the user's profile.
 // strictObject: a misspelled filter must be an error, not silently ignored.
 export const searchInput = z.strictObject({
-  dish: nameWords.optional(),
-  restaurant: nameWords.optional(),
-  cuisine: cuisine.optional(),
+  dish: nameWords.optional().describe("Words in the dish name, e.g. 'paneer biryani'. Not for moods like 'spicy'."),
+  restaurant: nameWords.optional().describe("Words in the restaurant name."),
+  cuisine: cuisine.optional().describe(`One of: ${CUISINES.join(", ")}.`),
   // Extra limits for this search only. They are added to the profile and can never loosen it.
-  diet: z.enum(DIETS).optional(),
-  excludeAllergens: allergens.optional(),
-  maxPrice: z.number().positive().optional(),
-  minRating: z.number().min(0).max(5).optional(), // the restaurant's rating
-  minSpice: spice.optional(),
-  maxSpice: spice.optional(),
-  maxEtaMinutes: z.number().positive().optional(),
-  sortBy: z.enum(["rating", "price", "eta"]).optional(),
+  diet: z.enum(DIETS).optional().describe("A stricter diet for this search. The profile always applies too."),
+  excludeAllergens: allergens.optional().describe("Extra allergens to avoid, e.g. ['peanut', 'dairy']."),
+  maxPrice: z.number().positive().optional().describe("Highest price of one dish, in rupees."),
+  minRating: z.number().min(0).max(5).optional().describe("Lowest restaurant rating, 0 to 5."),
+  minSpice: spice.optional().describe("0 to 5. Use 3 for 'spicy'."),
+  maxSpice: spice.optional().describe("0 to 5. Use 1 for 'mild'."),
+  maxEtaMinutes: z.number().positive().optional().describe("Longest delivery time, in minutes."),
+  sortBy: z.enum(["rating", "price", "eta"]).optional().describe("Default: rating."),
 });
 export type SearchInput = z.output<typeof searchInput>;
