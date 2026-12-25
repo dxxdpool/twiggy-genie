@@ -27,3 +27,34 @@ button:disabled { opacity: 0.6; cursor: default; }
 button.plain { padding: 0; background: none; color: var(--accent); font-weight: 400; text-decoration: underline; }
 :focus-visible { outline: 3px solid #e8a27f; outline-offset: 2px; }
 .error { margin: 0; color: var(--error); }
+
+/* The chat page */
+main.wide { max-width: 68rem; }
+.muted { color: var(--muted); }
+.chat-layout { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: 1.5rem; align-items: start; }
+.messages { display: grid; gap: 1rem; align-content: start; height: calc(100dvh - 19rem); min-height: 18rem; overflow-y: auto; }
+.message { display: grid; gap: 0.5rem; justify-items: start; }
+.message p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.message.user { justify-items: end; }
+.message.user p { max-width: 85%; padding: 0.5rem 0.8rem; border-radius: 12px; background: #f3e3d9; }
+.message .step { color: var(--muted); font-size: 0.875rem; }
+.ideas { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ideas p { width: 100%; margin: 0 0 0.5rem; }
+button.idea { border: 1px solid var(--line); background: #fff; color: var(--text); font-weight: 400; }
+form.ask { grid-template-columns: 1fr auto; gap: 0.5rem; margin: 1rem 0 0; }
+.card, .cart { padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.card { display: grid; gap: 0.5rem; width: min(100%, 26rem); }
+.cart h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
+.card ul, .cart ul { display: grid; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.cart ul { margin: 0.5rem 0; }
+.card li, .cart li, .total { display: flex; justify-content: space-between; gap: 1rem; }
+.card li span, .cart li span, .total span { white-space: nowrap; }
+.total { margin: 0; padding-top: 0.4rem; border-top: 1px solid var(--line); font-weight: 600; }
+.warning { color: var(--accent); font-weight: 600; }
+.placed { color: #1c6b3a; font-weight: 600; }
+@media (max-width: 50rem) {
+  .chat-layout { grid-template-columns: 1fr; }
+  .cart { order: -1; }
+  .messages { height: auto; min-height: 8rem; max-height: none; }
+  form.ask { position: sticky; bottom: 0; padding: 0.75rem 0; background: var(--page); }
+}

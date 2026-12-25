@@ -50,9 +50,14 @@ function bearerToken(request: Request) {
   return request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
 }
 
+/** The token that came with a request: from the header, or from our website's cookie. */
+export function requestToken(request: Request) {
+  return bearerToken(request) ?? cookieToken(request);
+}
+
 /** Finds the user from the "Authorization: Bearer <token>" header, or from our website's cookie. */
 export async function requireUser(request: Request) {
-  return findUser(bearerToken(request) ?? cookieToken(request));
+  return findUser(requestToken(request));
 }
 
 /** For AI programs: only the header counts, never a cookie. */

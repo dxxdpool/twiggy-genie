@@ -15,6 +15,7 @@
     "db:seed": "tsx --env-file=.env.local scripts/seed.ts"
   },
   "devDependencies": {
+    "@ai-sdk/provider": "^3.0.19",
     "@electric-sql/pglite": "^0.6.4",
     "@modelcontextprotocol/client": "^2.6.0",
     "@types/node": "^24.19.5",
@@ -29,7 +30,12 @@
     "vitest": "^3.2.7"
   },
   "dependencies": {
+    "@ai-sdk/google": "^3.0.156",
+    "@ai-sdk/groq": "^3.0.86",
+    "@ai-sdk/mcp": "^1.0.110",
+    "@ai-sdk/react": "^3.0.356",
     "@modelcontextprotocol/server": "^2.6.0",
+    "ai": "^6.0.353",
     "drizzle-orm": "^0.45.4",
     "next": "^16.5.3",
     "pg": "^8.23.1",

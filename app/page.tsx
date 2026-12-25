@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/current-user";
+import { Chat } from "./ui/chat";
 import { Header } from "./ui/header";
 
 export default async function Home() {
@@ -8,9 +9,10 @@ export default async function Home() {
   return (
     <>
       <Header />
-      <main>
+      <main className="wide">
         <h1>What would you like to eat?</h1>
-        <p>Delivering to {user.address}, {user.city}. The chat with Genie will be here.</p>
+        <p className="muted">Delivering to {user.address}, {user.city}.</p>
+        <Chat />
       </main>
     </>
   );
