@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { POST as evalToken } from "@/app/api/eval/token/route";
 import { POST as login } from "@/app/api/auth/login/route";
+import { POST as logout } from "@/app/api/auth/logout/route";
 import { POST as signup } from "@/app/api/auth/signup/route";
 import { GET as getMe, PATCH as patchMe } from "@/app/api/me/route";
 import type { Db } from "@/lib/db/client";
@@ -102,6 +103,30 @@ describe("tokens", () => {
     const { body: me } = await call(getMe, undefined, body.token);
     await testDb.db.update(tokens).set({ expiresAt: new Date(0) }).where(eq(tokens.userId, me.id));
     expect((await call(getMe, undefined, body.token)).status).toBe(401);
+  });
+});
+
+describe("the website's login cookie", () => {
+  const post = (body: unknown, headers = {}) =>
+    new Request("http://localhost/test", { method: "POST", headers, body: JSON.stringify(body) });
+  const meWith = (cookie: string) => getMe(new Request("http://localhost/test", { headers: { cookie } }));
+
+  it("logs the browser in, cannot be read by scripts, and stops working after log-out", async () => {
+    const response = await login(post({ email: asha.email, password: asha.password }));
+    const setCookie = response.headers.get("set-cookie")!;
+    expect(setCookie).toContain("HttpOnly");
+    expect(setCookie).toContain("SameSite=Lax");
+    const cookie = `theme=dark; ${setCookie.split(";")[0]}`;
+    expect((await meWith(cookie)).status).toBe(200);
+
+    const out = await logout(post({}, { cookie }));
+    expect(out.headers.get("set-cookie")).toContain("Max-Age=0");
+    expect((await meWith(cookie)).status).toBe(401); // a stolen copy is useless too
+  });
+
+  it("is not sent when the login fails", async () => {
+    const response = await login(post({ email: asha.email, password: "wrong password" }));
+    expect(response.headers.get("set-cookie")).toBeNull();
   });
 });
 

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getDb } from "./db/client";
 import { AppError } from "./errors";
 import { userFromToken } from "./services/users";
+import { cookieToken } from "./session";
 
 /**
  * Wraps a route so every error becomes a clean JSON answer.
@@ -45,9 +46,21 @@ export async function readBody<T extends z.ZodType>(request: Request, schema: T)
   return result.data;
 }
 
-/** Finds the user from the "Authorization: Bearer <token>" header. */
+function bearerToken(request: Request) {
+  return request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+}
+
+/** Finds the user from the "Authorization: Bearer <token>" header, or from our website's cookie. */
 export async function requireUser(request: Request) {
-  const token = request.headers.get("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+  return findUser(bearerToken(request) ?? cookieToken(request));
+}
+
+/** For AI programs: only the header counts, never a cookie. */
+export async function requireBearerUser(request: Request) {
+  return findUser(bearerToken(request));
+}
+
+async function findUser(token: string | undefined) {
   if (!token) throw new AppError(401, "missing_token", "Send an Authorization: Bearer <token> header.");
   return userFromToken(getDb(), token);
 }

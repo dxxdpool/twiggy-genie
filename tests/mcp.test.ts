@@ -67,6 +67,10 @@ describe("the /mcp address", () => {
       expect(response.headers.get("www-authenticate")).toBe("Bearer");
     }
     await expect(connect("wrong")).rejects.toThrow();
+    // The website's cookie is not enough here, even with a real token in it.
+    const cookie = `twiggy_token=${await newToken()}`;
+    const viaCookie = await POST(new Request("http://localhost/mcp", { method: "POST", headers: { cookie }, body: "{}" }));
+    expect(viaCookie.status).toBe(401);
   });
 
   it("offers exactly the 8 required tools, each with typed input and output", async () => {

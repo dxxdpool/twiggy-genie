@@ -6,7 +6,7 @@ import { tokens, users } from "@/lib/db/schema";
 import { AppError } from "@/lib/errors";
 import type { EvalUserInput, LogInInput, ProfileUpdate, SignUpInput } from "@/lib/profile";
 
-const TOKEN_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+export const TOKEN_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 // The only columns that leave this file. The password hash is not one of them.
 const profileColumns = {
@@ -53,6 +53,11 @@ export async function logIn(db: Db, { email, password }: LogInInput) {
     throw new AppError(401, "wrong_login", "Wrong email or password.");
   }
   return { token: await issueToken(db, found.id) };
+}
+
+/** Deletes the token, so a copy of it stops working too. */
+export async function logOut(db: Db, token: string) {
+  await db.delete(tokens).where(eq(tokens.tokenHash, hashToken(token)));
 }
 
 /** Always creates a new user, so one test run can never see another's cart or orders. */
