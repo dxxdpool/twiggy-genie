@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { Icon } from "./line-icon";
 import { send } from "./send";
 
-export function Header() {
+export function Header({ deliverTo }: { deliverTo?: string }) {
   async function logOut() {
     const problem = await send("POST", "/api/auth/logout");
     if (problem) alert(problem);
@@ -11,11 +12,12 @@ export function Header() {
   }
 
   return (
-    <header>
+    <header className="bar">
       <Link href="/" className="brand">Twiggy Genie</Link>
+      {deliverTo && <p className="to"><Icon name="pin" /><span>Delivering to {deliverTo}</span></p>}
       <nav>
-        <Link href="/profile">Profile</Link>
-        <button type="button" className="plain" onClick={logOut}>Log out</button>
+        {deliverTo ? <Link href="/profile">Profile</Link> : <Link href="/">Back to chat</Link>}
+        <button type="button" onClick={logOut}>Log out</button>
       </nav>
     </header>
   );

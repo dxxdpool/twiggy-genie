@@ -10,7 +10,7 @@ export default async function ProfilePage() {
   return (
     <>
       <Header />
-      <main className="narrow">
+      <main className="page">
         <h1>Your profile</h1>
         <ProfileForm profile={{ address, city, diet, allergens, budget }} />
       </main>

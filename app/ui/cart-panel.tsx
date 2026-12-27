@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { z } from "zod";
 import type { cartOutput } from "@/lib/mcp/outputs";
+import { MenuLine } from "./menu-line";
 
 type Cart = z.infer<typeof cartOutput>;
 
@@ -27,20 +28,20 @@ export function CartPanel({ reload }: { reload: number }) {
   }, [reload]);
 
   return (
-    <aside className="cart" aria-label="Your cart">
+    <aside className={cart?.items.length ? "cart" : "cart empty"} aria-label="Your cart">
       <h2>Your cart</h2>
       {failed && <p className="error">Could not load the cart.</p>}
       {!cart && !failed && <p className="muted">Loading...</p>}
-      {cart?.items.length === 0 && <p className="muted">Nothing here yet.</p>}
+      {cart?.items.length === 0 && <p className="muted">Empty. Genie adds dishes here as you talk.</p>}
       {cart && cart.items.length > 0 && (
         <>
           <strong>{cart.restaurant?.name}</strong>
-          <ul>
+          <ul className="lines">
             {cart.items.map((item) => (
-              <li key={item.dishId}>{item.quantity} x {item.name}<span>Rs {item.lineTotal}</span></li>
+              <MenuLine key={item.dishId} what={`${item.quantity} x ${item.name}`} price={item.lineTotal} />
             ))}
+            <MenuLine what="Total" price={cart.total} total />
           </ul>
-          <p className="total">Total<span>Rs {cart.total}</span></p>
           {cart.problems.map((problem) => <p key={problem} className="error">{problem}</p>)}
         </>
       )}

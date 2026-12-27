@@ -4,14 +4,8 @@ import { type FormEvent, useState } from "react";
 import { CITIES } from "@/lib/cities";
 import { ALLERGENS } from "@/lib/rules/allergens";
 import type { Diet } from "@/lib/rules/safety";
+import { allergenName, DIET_NAMES } from "./names";
 import { send } from "./send";
-
-const DIET_NAMES: Record<Diet, string> = {
-  veg: "Vegetarian",
-  jain: "Jain",
-  eggetarian: "Vegetarian and eggs",
-  nonveg: "I eat everything",
-};
 
 type Profile = { address: string; city: string; diet: Diet; allergens: string[]; budget: number | null };
 
@@ -84,7 +78,7 @@ export function ProfileForm({ profile }: { profile?: Profile }) {
         {ALLERGENS.map((allergen) => (
           <label key={allergen} className="tick">
             <input type="checkbox" name="allergens" value={allergen} defaultChecked={profile?.allergens.includes(allergen)} />
-            {allergen.replace("_", " ")}
+            {allergenName(allergen)}
           </label>
         ))}
       </fieldset>
@@ -93,7 +87,7 @@ export function ProfileForm({ profile }: { profile?: Profile }) {
         <input name="budget" type="number" min={1} max={1000000} step={1} defaultValue={profile?.budget ?? ""} />
       </label>
       {error && <p role="alert" className="error">{error}</p>}
-      {saved && <p role="status">Saved.</p>}
+      {saved && <p role="status" className="saved">Saved.</p>}
       <button disabled={busy}>{busy ? "Saving..." : profile ? "Save changes" : "Create account"}</button>
     </form>
   );

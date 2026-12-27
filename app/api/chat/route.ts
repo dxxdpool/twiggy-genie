@@ -3,6 +3,7 @@ import { z } from "zod";
 import { textOf } from "@/lib/agent/consent";
 import { onlyFinalText } from "@/lib/agent/final-text";
 import { createGenie, forgetOldToolResults } from "@/lib/agent/genie";
+import { withLanguageNote } from "@/lib/agent/language";
 import { AppError } from "@/lib/errors";
 import { readBody, requestToken, requireUser, route } from "@/lib/http";
 
@@ -31,7 +32,7 @@ export const POST = route(async (request) => {
   const genie = await createGenie({ mcpUrl, token: requestToken(request)!, messages });
   return createAgentUIStreamResponse({
     agent: genie.agent,
-    uiMessages: forgetOldToolResults(messages),
+    uiMessages: withLanguageNote(forgetOldToolResults(messages)),
     abortSignal: request.signal,
     sendReasoning: false,
     experimental_transform: onlyFinalText,

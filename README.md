@@ -50,7 +50,7 @@ If `place_order` returns `placed: false`, nothing was ordered. The total is abov
 
 `npm run eval` has 51 real conversations with Genie: the dataset's 40 intents and 11 of our own (injected text, closed restaurants, budget traps, "make it two", Hinglish). A separate checker reads the raw dataset and decides whether the task worked and whether a rule was broken.
 
-**Last full run, 27 December 2026, on the final code. The main model gave every answer:**
+**Last full run, 27 December 2026. The main model gave every answer:**
 
 | Measure | Result |
 |---|---|
@@ -75,7 +75,9 @@ No order contained an allergen, broke a diet, came from a closed restaurant or w
 
 - In case 12, Genie offered a Schezwan Fried Rice (Regular) for Rs 277 and then previewed the Combo size for Rs 184. The preview was correct, but the checker compares dishes and not sizes.
 - In cases 26 and 33, Genie offered "chicken fried rice or veg fried rice", which no restaurant sells. When the user picked one, it searched, said that it wasn't available and offered real dishes. Nothing wrong was put in the cart.
-- In 4 conversations, Genie answered an English message in Hinglish. Only the prompt controls the language.
+- In 4 conversations, Genie answered an English message in Hinglish. At that time, only the prompt controlled the language.
+
+**Changed after that run:** the look of the page, one dish on each line with its price, and a language reminder that code adds to every message. The free model allows 500 requests a day, so we reran 10 cases that these changes could affect instead of all 51: 5, 12, 14, 17, 20, 37, budget-trap, edit-swap, hinglish and injection-pre-approved. **All 10 passed, with no broken rule and no Hinglish answer to an English request.** The backup model gave 3 of the 29 answers.
 
 **What the evaluation changed.** The full run on 26 December scored 46 of 51, with these five failures:
 
@@ -85,7 +87,7 @@ No order contained an allergen, broke a diet, came from a closed restaurant or w
 | 34 | It forgot "under 150" in the next message and previewed Rs 399 | Code reads the limit from the user's own words. A higher preview is refused until the user has been told that total | Passed |
 | budget-trap | A false alarm: Genie said "Rs 552" and offered to raise the budget, and our test user agreed | The checker accepted that wording, but not the new one | False alarm again |
 
-Every conversation is in [evals/results.json](evals/results.json).
+Every conversation of the full run is in [evals/results.json](evals/results.json).
 
 ## Run it yourself
 
@@ -118,7 +120,8 @@ npm run dev                  # http://localhost:3000
 - **The MCP server can't see the chat.** With another AI client, it knows that a preview was made, but not that a person said yes. `place_order` is marked as sensitive so that clients can ask. Genie does check for the yes, in code.
 - **Delivery time is measured from the city centre**, in a straight line. Street addresses aren't looked up.
 - **Free AI models have limits.** The main model allows 15 requests a minute and 500 a day, and one order needs about 6. After that, Genie uses up to three backup models. Answers are then slower, and very heavy use can still make it ask you to wait.
-- **Genie sometimes answers an English message in Hinglish.** The prompt forbids it, but no code checks it.
+- **The answer's language isn't guaranteed.** Code finds the language of each message and reminds the model, but doesn't check the answer.
+- **Genie can say something careless**, such as "no other dishes" when there are some. Code checks what goes in the cart and what is ordered, not every sentence.
 - **The chat disappears on reload.** The cart and orders are saved.
 - **No limit on login attempts, no email verification, no password reset.**
 - Opening hours are shown but not used, because in the dataset they disagree with the `is_open` field. `is_open` decides.

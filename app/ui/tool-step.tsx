@@ -1,22 +1,38 @@
 import { type DynamicToolUIPart, getToolName, type ToolUIPart } from "ai";
 import type { z } from "zod";
 import type { cartOutput, menuOutput, orderOutput, placeOutput, previewOutput, searchOutput } from "@/lib/mcp/outputs";
+import { Icon } from "./line-icon";
+import { MenuLine } from "./menu-line";
+import { OrderCard } from "./order-card";
 
 type Part = ToolUIPart | DynamicToolUIPart;
 type ToolResult = { isError?: boolean; content?: { text?: string }[]; structuredContent?: unknown };
 
-/** One line per tool Genie used, and a card when there is something to say yes to. */
-export function ToolStep({ part, onYes }: { part: Part; onYes?: () => void }) {
+/** A finished preview or order gets a card. Everything else is one line in the list of steps. */
+export function isCard(part: Part): boolean {
+  const result = part.output as ToolResult | undefined;
+  return ["preview_order", "place_order"].includes(getToolName(part)) && part.state === "output-available" && !!result && !result.isError;
+}
+
+/** The restaurant on the card, if the card shows a whole order. */
+export function cardRestaurant(part: Part): string | undefined {
+  const data = (part.output as ToolResult).structuredContent as { restaurant?: { name: string }; order?: { restaurant: { name: string } } };
+  return data.restaurant?.name ?? data.order?.restaurant.name;
+}
+
+export function ToolStep({ part }: { part: Part }) {
   const name = getToolName(part);
   const result = part.output as ToolResult | undefined;
-  if (part.state === "output-error") return <p className="step">Could not finish this step</p>;
-  if (!result) return <p className="step">{WORKING[name] ?? "Working"}...</p>;
-  if (result.isError) return <p className="step">Not possible: {withoutCode(result.content?.[0]?.text)}</p>;
+  if (part.state === "output-error") return <li className="refused"><Icon name="alert" />Could not finish this step</li>;
+  if (!result) return <li>{WORKING[name] ?? "Working"}...</li>;
+  if (result.isError) return <li className="refused"><Icon name="alert" />Not possible: {withoutCode(result.content?.[0]?.text)}</li>;
+  return <li><Icon name="check" />{summary(name, part.input as Record<string, unknown>, result.structuredContent)}</li>;
+}
 
-  const data = result.structuredContent;
-  if (name === "preview_order") return <Preview preview={data as z.infer<typeof previewOutput>} onYes={onYes} />;
-  if (name === "place_order") return <Placed result={data as z.infer<typeof placeOutput>} onYes={onYes} />;
-  return <p className="step">{summary(name, part.input as Record<string, unknown>, data)}</p>;
+export function ToolCard({ part, onYes }: { part: Part; onYes?: () => void }) {
+  const data = (part.output as ToolResult).structuredContent;
+  if (getToolName(part) === "preview_order") return <Preview preview={data as z.infer<typeof previewOutput>} onYes={onYes} />;
+  return <Placed result={data as z.infer<typeof placeOutput>} onYes={onYes} />;
 }
 
 const WORKING: Record<string, string> = {
@@ -50,6 +66,8 @@ function summary(name: string, input: Record<string, unknown>, data: unknown): s
 }
 
 const FILTERS: Record<string, string> = {
+  cuisine: "in",
+  diet: "diet",
   dish: "for",
   restaurant: "at",
   maxPrice: "up to Rs",
@@ -68,30 +86,26 @@ const withoutCode = (text = "please try again.") => text.replace(/^[a-z_]+: /, "
 // The card shows the server's own numbers, so it is right even if the model writes something wrong.
 function Preview({ preview, onYes }: { preview: z.infer<typeof previewOutput>; onYes?: () => void }) {
   return (
-    <div className="card">
-      <strong>{preview.restaurant.name}</strong>
-      <ul>
-        {preview.items.map((item) => (
-          <li key={item.dishId}>{item.quantity} x {item.name}<span>Rs {item.price * item.quantity}</span></li>
-        ))}
+    <div className="ticket">
+      <h2>{preview.restaurant.name}</h2>
+      <ul className="lines">
+        {preview.items.map((item) => <MenuLine key={item.dishId} what={`${item.quantity} x ${item.name}`} price={item.price * item.quantity} />)}
+        <MenuLine what="Total" price={preview.total} total />
       </ul>
-      <p className="total">Total<span>Rs {preview.total}</span></p>
-      <p className="muted">To {preview.address}, in about {preview.etaMinutes} minutes</p>
+      <p className="where"><Icon name="pin" /><span>{preview.address}, in about {preview.etaMinutes} minutes</span></p>
       {preview.warnings.map((warning) => <p key={warning} className="warning">{warning}</p>)}
-      {onYes && <button type="button" onClick={onYes}>Yes, place it</button>}
+      {onYes && <button type="button" onClick={onYes}>Yes, place it for Rs {preview.total}</button>}
     </div>
   );
 }
 
 function Placed({ result, onYes }: { result: z.infer<typeof placeOutput>; onYes?: () => void }) {
-  if (result.placed) {
-    return <p className="card placed">Order placed: {result.order?.orderId}, Rs {result.order?.total}</p>;
-  }
+  if (result.placed && result.order) return <OrderCard order={result.order} />;
   return (
-    <div className="card">
-      <strong>Not ordered yet</strong>
+    <div className="ticket">
+      <h2>Not ordered yet</h2>
       {result.reasons?.map((reason) => <p key={reason} className="warning">{reason}</p>)}
-      {onYes && <button type="button" onClick={onYes}>Yes, order for Rs {result.total}</button>}
+      {onYes && <button type="button" onClick={onYes}>Yes, still order for Rs {result.total}</button>}
     </div>
   );
 }

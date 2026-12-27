@@ -10,6 +10,7 @@ import restaurantData from "@/data/restaurants.json";
 import { isClearYes, whyNotPlace } from "@/lib/agent/consent";
 import { onlyFinalText } from "@/lib/agent/final-text";
 import { createGenie, forgetOldToolResults } from "@/lib/agent/genie";
+import { userLanguage, withLanguageNote } from "@/lib/agent/language";
 import { withFallback } from "@/lib/agent/models";
 import { hasSeenTotal, statedLimit } from "@/lib/agent/price-limit";
 import type { Db } from "@/lib/db/client";
@@ -201,6 +202,36 @@ describe("Genie with a pretend model", () => {
   });
 });
 
+describe("the language of the answer", () => {
+  it.each([
+    ["any starters", "English"],
+    ["order one kadai paneer from Dosa Darbar 58", "English"],
+    ["a dessert under 150, no nuts", "English"],
+    ["bhai kuch teekha mangwa do, 300 ke andar", "Hinglish"],
+    ["do paneer roll chahiye", "Hinglish"],
+    ["मुझे डोसा चाहिए", "Hindi"],
+  ])("%s: %s", (text, language) => expect(userLanguage([say("user", text)])).toBe(language));
+
+  it("follows the latest message, and lets a bare yes keep the language before it", () => {
+    const chat = [say("user", "kuch teekha dikhao"), say("assistant", "Yeh dekhiye")];
+    expect(userLanguage([...chat, say("user", "yes")])).toBe("Hinglish");
+    expect(userLanguage([...chat, say("user", "anything else?")])).toBe("English");
+  });
+
+  it("tells the model the language with the latest message, and leaves the real messages alone", () => {
+    const chat = [say("user", "kuch teekha dikhao"), say("assistant", "Yeh dekhiye"), say("user", "any starters")];
+    const sent = withLanguageNote(chat);
+    expect(sent.at(-1)!.parts.at(-1)).toMatchObject({ text: expect.stringContaining("Answer in English only") });
+    expect(sent.slice(0, -1)).toEqual(chat.slice(0, -1));
+    expect(chat.at(-1)!.parts).toHaveLength(1);
+  });
+
+  it("sees no Hinglish in any dish or restaurant name", () => {
+    const names = [...dishData, ...restaurantData].map((one) => one.name);
+    expect(names.filter((name) => userLanguage([say("user", name)]) !== "English")).toEqual([]);
+  });
+});
+
 describe("the backup models", () => {
   const working = () => scripted(["Hello"]);
   const failing = () => new MockLanguageModelV3({ doGenerate: async () => { throw new Error("overloaded"); } });
@@ -252,12 +283,13 @@ it("forgets old tool results but keeps the words", () => {
 });
 
 describe("what the user gets to read", () => {
-  it("drops text from steps that use a tool, and keeps the answer", async () => {
+  it("drops text from steps that use a tool, and a copied language note", async () => {
     const parts = [
       { type: "text-delta", id: "1", text: "The user wants fried rice." },
       { type: "tool-call", toolName: "search_restaurants" },
       { type: "finish-step" },
-      { type: "text-delta", id: "2", text: "Would you like Rava Upma?" },
+      { type: "text-delta", id: "2", text: "Would you like Rava Upma? [App no" },
+      { type: "text-delta", id: "2", text: "te: Answer in English only.]" },
       { type: "finish-step" },
     ];
     const input = new ReadableStream({
@@ -269,6 +301,6 @@ describe("what the user gets to read", () => {
     const output: unknown[] = [];
     const reader = input.pipeThrough(onlyFinalText({ tools: {}, stopStream() {} }) as never).getReader();
     for (let next = await reader.read(); !next.done; next = await reader.read()) output.push(next.value);
-    expect(output).toEqual(parts.slice(1));
+    expect(output).toEqual([parts[1], parts[2], { type: "text-delta", id: "2", text: "Would you like Rava Upma?" }, parts[5]]);
   });
 });

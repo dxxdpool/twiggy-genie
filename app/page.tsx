@@ -7,13 +7,9 @@ export default async function Home() {
   const user = await currentUser();
   if (!user) redirect("/login");
   return (
-    <>
-      <Header />
-      <main className="wide">
-        <h1>What would you like to eat?</h1>
-        <p className="muted">Delivering to {user.address}, {user.city}.</p>
-        <Chat />
-      </main>
-    </>
+    <div className="app">
+      <Header deliverTo={user.address.includes(user.city) ? user.address : `${user.address}, ${user.city}`} />
+      <Chat diet={user.diet} allergens={user.allergens} />
+    </div>
   );
 }
