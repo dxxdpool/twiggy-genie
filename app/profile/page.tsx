@@ -11,7 +11,7 @@ export default async function ProfilePage() {
     <>
       <Header />
       <main className="page">
-        <h1>Your profile</h1>
+        <h1>Your <b>profile</b></h1>
         <ProfileForm profile={{ address, city, diet, allergens, budget }} />
       </main>
     </>

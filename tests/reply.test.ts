@@ -34,6 +34,7 @@ describe("next to a card with the order", () => {
   it.each([
     ["Chaat House 49\n2 Butter Chicken - Rs 368\nTotal: Rs 368\nDelivery in 36 minutes.\nShall I place it? Reply yes.", "Shall I place it? Reply yes."],
     ["Chaat House 49: 2 Butter Chicken, total Rs 368, delivery in 36 minutes. Shall I place it? Reply yes.", "Shall I place it? Reply yes."],
+    ["The order from Chaat House 49 includes:\n- 2 Butter Chicken\nTotal: Rs 368\nShall I place it?", "Shall I place it?"],
     ["The Special is sold out, so I took the regular one. Total: Rs 368. Shall I place it?", "The Special is sold out, so I took the regular one. Shall I place it?"],
   ])("keeps only what the card does not say", (text, left) => expect(besideCard(text, "Chaat House 49")).toBe(left));
 });

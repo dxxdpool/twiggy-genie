@@ -46,5 +46,5 @@ export function besideCard(text: string, restaurant: string): string {
 
 function repeatsCard(sentence: string, restaurant: string): boolean {
   const onlyName = sentence.replace(/^from\s+/i, "").replace(/[:.,]+$/, "").toLowerCase() === restaurant.toLowerCase();
-  return onlyName || new RegExp(PRICE, "i").test(sentence) || /^(?:[-•*]|\d+[.)x ])\s*\S/.test(sentence) || /^(?:delivery|arriv|it will arrive|total)\b/i.test(sentence);
+  return onlyName || sentence.endsWith(":") || new RegExp(PRICE, "i").test(sentence) || /^(?:[-•*]|\d+[.)x ])\s*\S/.test(sentence) || /^(?:delivery|arriv|it will arrive|total)\b/i.test(sentence);
 }

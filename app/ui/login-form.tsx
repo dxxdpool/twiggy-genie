@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import { Icon } from "./line-icon";
 import { send } from "./send";
 
 export function LoginForm() {
@@ -24,11 +25,11 @@ export function LoginForm() {
     <form onSubmit={submit}>
       <label>
         Email
-        <input name="email" type="email" autoComplete="email" required />
+        <span className="field"><Icon name="mail" /><input name="email" type="email" autoComplete="email" required /></span>
       </label>
       <label>
         Password
-        <input name="password" type="password" autoComplete="current-password" required />
+        <span className="field"><Icon name="lock" /><input name="password" type="password" autoComplete="current-password" required /></span>
       </label>
       {error && <p role="alert" className="error">{error}</p>}
       <button disabled={busy}>{busy ? "Logging in..." : "Log in"}</button>

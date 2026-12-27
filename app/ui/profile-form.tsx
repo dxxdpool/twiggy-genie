@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 import { CITIES } from "@/lib/cities";
 import { ALLERGENS } from "@/lib/rules/allergens";
 import type { Diet } from "@/lib/rules/safety";
+import { Icon } from "./line-icon";
 import { allergenName, DIET_NAMES } from "./names";
 import { send } from "./send";
 
@@ -47,17 +48,17 @@ export function ProfileForm({ profile }: { profile?: Profile }) {
         <>
           <label>
             Email
-            <input name="email" type="email" autoComplete="email" required />
+            <span className="field"><Icon name="mail" /><input name="email" type="email" autoComplete="email" required /></span>
           </label>
           <label>
             Password (at least 8 characters)
-            <input name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required />
+            <span className="field"><Icon name="lock" /><input name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required /></span>
           </label>
         </>
       )}
       <label>
         Delivery address
-        <input name="address" autoComplete="street-address" minLength={5} maxLength={300} defaultValue={profile?.address} required />
+        <span className="field"><Icon name="pin" /><input name="address" autoComplete="street-address" minLength={5} maxLength={300} defaultValue={profile?.address} required /></span>
       </label>
       <label>
         City

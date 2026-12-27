@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import type { z } from "zod";
 import type { orderOutput } from "@/lib/mcp/outputs";
 import { MenuLine } from "./menu-line";
+import { Scooter } from "./pictures";
 
 type Order = z.infer<typeof orderOutput>;
 
@@ -34,6 +35,9 @@ export function OrderCard({ order: placed }: { order: Order }) {
   return (
     <div className="ticket">
       <h2>{order.status === "CANCELLED" ? "Order cancelled" : order.status === "DELIVERED" ? "Delivered. Enjoy!" : `Arriving in ${order.minutesLeft} min`}</h2>
+      {now >= 0 && (
+        <div className="night road" style={{ "--way": now / (STAGES.length - 1) } as CSSProperties}><Scooter /></div>
+      )}
       {now >= 0 && (
         <ol className="stages">
           {STAGES.map(([status, name], i) => (

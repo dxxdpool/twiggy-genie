@@ -6,6 +6,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import type { Diet } from "@/lib/rules/safety";
 import { CartPanel } from "./cart-panel";
 import { Icon } from "./line-icon";
+import { Plate } from "./pictures";
 import { allergenName, DIET_NAMES } from "./names";
 import { Reply } from "./reply";
 import { besideCard } from "./reply-text";
@@ -46,7 +47,8 @@ export function Chat({ diet, allergens }: { diet: Diet; allergens: string[] }) {
           <div className="thread">
             {messages.length === 0 && (
               <div className="welcome">
-                <h1>What would you like to eat?</h1>
+                <Plate />
+                <h1>What would you like to <b><em>eat</em> today?</b></h1>
                 {avoid.length > 0 && <p className="checked"><Icon name="check" /><span>Checked on every dish: {avoid.join(", ")}.</span></p>}
                 <div className="ideas">
                   {IDEAS.map((idea) => (
@@ -73,7 +75,7 @@ export function Chat({ diet, allergens }: { diet: Diet; allergens: string[] }) {
               maxLength={1000}
               autoFocus
             />
-            <button disabled={busy || !text.trim()}>Send</button>
+            <button className="round" aria-label="Send" disabled={busy || !text.trim()}><Icon name="arrow" /></button>
           </form>
         </div>
       </section>
