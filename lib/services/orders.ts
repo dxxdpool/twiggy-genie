@@ -41,10 +41,13 @@ async function saveConfirmation(tx: Db, userId: string, snapshot: OrderSnapshot,
 }
 
 /** Shows exactly what would be ordered and returns the id needed to order it. Orders nothing. */
-export async function previewOrder(db: Db, userId: string) {
+export async function previewOrder(db: Db, userId: string, maxTotal = Infinity) {
   return db.transaction(async (tx) => {
     const user = await lockUser(tx, userId);
     const snapshot = await snapshotCart(tx, user);
+    if (snapshot.total > maxTotal) {
+      throw new AppError(409, "over_limit", `The total is Rs ${snapshot.total}, above the user's limit of Rs ${maxTotal}. Nothing was previewed.`);
+    }
     const confirmation = await saveConfirmation(tx, userId, snapshot, false);
     return { ...confirmation, ...snapshot, warnings: secondConfirmationReasons(snapshot.total, user.budget) };
   });

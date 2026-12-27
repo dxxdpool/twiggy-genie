@@ -121,7 +121,15 @@ export async function searchRestaurants(db: Db, user: Diner, input: SearchInput)
     restaurants: found.slice(0, MAX_RESTAURANTS),
     hiddenUnsafeDishes,
     closedRestaurants: [...closed],
+    emptyBecause: found.length > 0 ? null : whyEmpty(user.city, hiddenUnsafeDishes, [...closed]),
   };
+}
+
+/** The real reason for an empty result, so that an AI does not have to guess one. */
+function whyEmpty(city: string, hiddenUnsafeDishes: number, closed: string[]): string {
+  if (hiddenUnsafeDishes > 0) return "Open restaurants have matching dishes, but all of them are unsafe for this user's diet or allergies.";
+  if (closed.length > 0) return `Only restaurants that are closed right now have a match: ${closed.join(", ")}.`;
+  return `No restaurant in ${city} has a dish that fits these filters. This does not mean that restaurants are closed.`;
 }
 
 /** One restaurant's menu, without the dishes this user may not eat. */

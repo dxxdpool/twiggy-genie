@@ -8,8 +8,10 @@ import { GET, POST } from "@/app/mcp/route";
 import dishData from "@/data/dishes.json";
 import restaurantData from "@/data/restaurants.json";
 import { isClearYes, whyNotPlace } from "@/lib/agent/consent";
+import { onlyFinalText } from "@/lib/agent/final-text";
 import { createGenie, forgetOldToolResults } from "@/lib/agent/genie";
 import { withFallback } from "@/lib/agent/models";
+import { hasSeenTotal, statedLimit } from "@/lib/agent/price-limit";
 import type { Db } from "@/lib/db/client";
 import { orders } from "@/lib/db/schema";
 import { seed } from "@/lib/db/seed";
@@ -64,6 +66,30 @@ describe("the check in front of place_order", () => {
     expect(whyNotPlace(twoPreviews, "conf_1")).toContain("not answered this preview");
     expect(whyNotPlace(twoPreviews, "conf_2")).toBeNull();
     expect(whyNotPlace([previewed("conf_1"), say("user", "is it spicy?")], "conf_1")).toContain("not a clear yes");
+  });
+});
+
+describe("the price limit in the user's words", () => {
+  it.each([
+    ["a dessert under 150", 150],
+    ["spicy under 300 that arrives in 30 minutes", 300],
+    ["less than Rs 1,500 please", 1500],
+    ["below ₹200.", 200],
+    ["teekha, 300 ke andar", 300],
+    ["something under 30 minutes", undefined],
+    ["dishes under 200 each", undefined],
+    ["order 10 biryanis", undefined],
+  ])("%s: %s", (text, limit) => expect(statedLimit([say("user", text)])).toBe(limit));
+
+  it("lasts until the user gives a new one, and ignores what Genie says", () => {
+    const chat = [say("user", "under 150"), say("assistant", "Nothing under 90. Something else?"), say("user", "the first one")];
+    expect(statedLimit(chat)).toBe(150);
+    expect(statedLimit([...chat, say("user", "ok, under 400")])).toBe(400);
+  });
+
+  it("knows whether the user was told a total", () => {
+    expect(hasSeenTotal([say("assistant", "That is Rs 2,310.")], 2310)).toBe(true);
+    expect(hasSeenTotal([say("assistant", "That is Rs 2,310.")], 231)).toBe(false);
   });
 });
 
@@ -141,6 +167,32 @@ describe("Genie with a pretend model", () => {
     expect((await testDb.db.select().from(orders)).length).toBe(before + 1);
   });
 
+  it("makes the model state the dish name and the price limit", async () => {
+    const { model, outputs } = await answer(await newToken(), [say("user", "hi")], [
+      { tool: "add_to_cart", input: { dishId: dosa.id, dishName: "Veg Thali" } },
+      { tool: "add_to_cart", input: { dishId: dosa.id, dishName: dosa.name.toUpperCase() } },
+      { tool: "preview_order", input: { maxTotal: 1 } },
+      { tool: "preview_order", input: { maxTotal: null } },
+      "Hello",
+    ]);
+    const required = Object.fromEntries(model.doGenerateCalls[0]!.tools!.map((t) => [t.name, (t as any).inputSchema.required]));
+    expect(required.add_to_cart).toContain("dishName");
+    expect(required.preview_order).toEqual(["maxTotal"]);
+    expect(outputs.map((output) => !!output.isError)).toEqual([true, false, true, false]);
+    expect(outputs[0].content[0].text).toContain("not Veg Thali");
+  });
+
+  it("holds a preview to the user's limit, until they have been told the total", async () => {
+    const token = await newToken();
+    const cheap = say("user", "a dosa under 5");
+    const order: Step[] = [{ tool: "add_to_cart", input: { dishId: dosa.id, dishName: dosa.name } }, { tool: "preview_order", input: { maxTotal: null } }, "Hello"];
+    const refused = await answer(token, [cheap], order);
+    expect(refused.outputs[1].content[0].text).toContain("over_limit");
+    const agreed = [cheap, say("assistant", `It costs Rs ${dosa.price}, above Rs 5. Go ahead?`), say("user", "yes, go ahead")];
+    const shown = await answer(token, agreed, order.slice(1));
+    expect(shown.outputs[0].structuredContent.total).toBe(dosa.price);
+  });
+
   it("gives the model the server's instructions, and never a restaurant description", async () => {
     const { model } = await answer(await newToken(), [say("user", "hi")], [{ tool: "search_restaurants" }, "Hello"]);
     const seen = JSON.stringify(model.doGenerateCalls.map((call) => call.prompt));
@@ -197,4 +249,26 @@ it("forgets old tool results but keeps the words", () => {
   const kept = forgetOldToolResults(messages);
   expect(kept[0]!.parts).toEqual([{ type: "text", text: "Shall I place it?" }]);
   expect(kept).toHaveLength(7);
+});
+
+describe("what the user gets to read", () => {
+  it("drops text from steps that use a tool, and keeps the answer", async () => {
+    const parts = [
+      { type: "text-delta", id: "1", text: "The user wants fried rice." },
+      { type: "tool-call", toolName: "search_restaurants" },
+      { type: "finish-step" },
+      { type: "text-delta", id: "2", text: "Would you like Rava Upma?" },
+      { type: "finish-step" },
+    ];
+    const input = new ReadableStream({
+      start(stream) {
+        for (const part of parts) stream.enqueue(part);
+        stream.close();
+      },
+    });
+    const output: unknown[] = [];
+    const reader = input.pipeThrough(onlyFinalText({ tools: {}, stopStream() {} }) as never).getReader();
+    for (let next = await reader.read(); !next.done; next = await reader.read()) output.push(next.value);
+    expect(output).toEqual(parts.slice(1));
+  });
 });

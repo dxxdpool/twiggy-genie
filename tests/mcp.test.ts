@@ -124,6 +124,14 @@ describe("ordering through the tools", () => {
     expect(second.data.placed).toBe(true);
   });
 
+  it("refuses a preview above the price limit for the whole order", async () => {
+    const client = await connect(await newToken());
+    await call(client, "add_to_cart", { dishId: "D0001", quantity: 2 }); // Rs 686
+    const refused = await call(client, "preview_order", { maxTotal: 685 });
+    expect(refused).toMatchObject({ failed: true, text: expect.stringContaining("over_limit") });
+    expect((await call(client, "preview_order", { maxTotal: 686 })).data.total).toBe(686);
+  });
+
   it("keeps two users apart", async () => {
     const [one, two] = [await connect(await newToken()), await connect(await newToken())];
     await call(one, "add_to_cart", { dishId: "D0001" });

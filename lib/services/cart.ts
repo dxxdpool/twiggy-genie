@@ -49,6 +49,12 @@ export async function loadCart(db: Db, user: CurrentUser) {
 }
 export type Cart = Awaited<ReturnType<typeof loadCart>>;
 
+/** "Masala Dosa" and "masala dosa (Large)" are the same dish, "Idli Sambar" and "Veg Thali" are not. */
+function sameDish(a: string, b: string) {
+  const [x, y] = [a, b].map((name) => name.toLowerCase().replace(/\(.*/, "").replace(/[^a-z]+/g, " ").trim()) as [string, string];
+  return x.includes(y) || y.includes(x);
+}
+
 /** Adds a dish, changes its quantity, or removes it. Refuses anything this user must not have. */
 export async function addToCart(db: Db, userId: string, input: AddToCartInput): Promise<Cart> {
   return db.transaction(async (tx) => {
@@ -68,6 +74,11 @@ export async function addToCart(db: Db, userId: string, input: AddToCartInput): 
       .where(eq(dishes.id, input.dishId));
     if (!found) throw new AppError(404, "dish_not_found", "There is no dish with this id.");
     const { dish, restaurant } = found;
+
+    // An AI can mix up two ids. The name it meant shows that before the user is offered the wrong dish.
+    if (input.dishName && !sameDish(input.dishName, dish.name)) {
+      throw new AppError(409, "wrong_dish", `${dish.id} is ${dish.name}, not ${input.dishName}. Nothing was added. Find the right id first.`);
+    }
 
     // An AI may send an id that search never showed, so safety is checked again here.
     const unsafe = unsafeReasons(user, dish);

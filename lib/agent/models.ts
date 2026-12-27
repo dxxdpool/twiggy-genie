@@ -1,13 +1,13 @@
 import { google } from "@ai-sdk/google";
 import { groq } from "@ai-sdk/groq";
-import type { LanguageModelV3, LanguageModelV3CallOptions } from "@ai-sdk/provider";
+import type { LanguageModelV3, LanguageModelV3CallOptions, LanguageModelV3StreamPart } from "@ai-sdk/provider";
 
 // Tried in this order. GENIE_MODELS changes the list without touching code.
 const DEFAULT_MODELS = "google:gemini-3.5-flash-lite,google:gemini-3.1-flash-lite,google:gemini-3.6-flash";
 const GROQ_BACKUP = "groq:openai/gpt-oss-120b";
 
 // Free models are sometimes overloaded and hang. Past this, the next one gets a turn.
-const START_TIMEOUT_MS = 12_000;
+const START_TIMEOUT_MS = 8_000;
 
 export function genieModel(): LanguageModelV3 {
   const names = (process.env.GENIE_MODELS || DEFAULT_MODELS).split(",");
@@ -53,6 +53,20 @@ export function withFallback(models: LanguageModelV3[], startTimeoutMs = START_T
     modelId: models.map((model) => model.modelId).join(","),
     supportedUrls: {},
     doGenerate: (options) => firstThatWorks(options, (model, o) => model.doGenerate(o)),
-    doStream: (options) => firstThatWorks(options, (model, o) => model.doStream(o)),
+    doStream: (options) =>
+      firstThatWorks(options, async (model, o) => {
+        const result = await model.doStream(o);
+        return { ...result, stream: result.stream.pipeThrough(signedBy(model.modelId)) };
+      }),
   };
+}
+
+/** Adds the name of the model that really answered, which the evaluation reports. */
+function signedBy(modelId: string) {
+  return new TransformStream<LanguageModelV3StreamPart, LanguageModelV3StreamPart>({
+    transform(part, stream) {
+      stream.enqueue(part);
+      if (part.type === "stream-start") stream.enqueue({ type: "response-metadata", modelId });
+    },
+  });
 }

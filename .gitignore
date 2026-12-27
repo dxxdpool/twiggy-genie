@@ -11,3 +11,6 @@ docs/
 .env
 .env.*
 !.env.example
+
+# half runs of the evaluation
+evals/.runs/

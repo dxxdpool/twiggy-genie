@@ -35,6 +35,7 @@ export const searchOutput = z.object({
   restaurants: z.array(restaurant.extend({ matchingDishes: z.number(), dishes: z.array(dish) })),
   hiddenUnsafeDishes: z.number().describe("Matching dishes left out because of diet or allergens."),
   closedRestaurants: z.array(z.string()),
+  emptyBecause: z.string().nullable().describe("Why nothing was found. Tell the user this reason, not a guess."),
 });
 
 export const menuOutput = z.object({

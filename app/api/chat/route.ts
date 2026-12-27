@@ -1,6 +1,7 @@
 import { createAgentUIStreamResponse, type UIMessage } from "ai";
 import { z } from "zod";
 import { textOf } from "@/lib/agent/consent";
+import { onlyFinalText } from "@/lib/agent/final-text";
 import { createGenie, forgetOldToolResults } from "@/lib/agent/genie";
 import { AppError } from "@/lib/errors";
 import { readBody, requestToken, requireUser, route } from "@/lib/http";
@@ -33,8 +34,12 @@ export const POST = route(async (request) => {
     uiMessages: forgetOldToolResults(messages),
     abortSignal: request.signal,
     sendReasoning: false,
+    experimental_transform: onlyFinalText,
     // For the evaluation: which model answered, and what it cost.
-    messageMetadata: ({ part }) => (part.type === "finish" ? { usage: part.totalUsage } : undefined),
+    messageMetadata: ({ part }) => {
+      if (part.type === "finish-step") return { model: part.response.modelId };
+      if (part.type === "finish") return { usage: part.totalUsage };
+    },
     onFinish: () => genie.close(),
     onError: (error) => {
       console.error("Genie failed:", error);

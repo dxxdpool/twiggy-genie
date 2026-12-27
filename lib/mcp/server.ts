@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { Db } from "@/lib/db/client";
 import { AppError } from "@/lib/errors";
-import { addToCartInput, placeOrderInput } from "@/lib/order-input";
+import { addToCartInput, placeOrderInput, previewOrderInput } from "@/lib/order-input";
 import { searchInput } from "@/lib/search";
 import { addToCart, loadCart } from "@/lib/services/cart";
 import { getMenu, searchRestaurants } from "@/lib/services/catalogue";
@@ -103,12 +103,13 @@ export function createTwiggyServer(db: Db, user: CurrentUser): McpServer {
       title: "Preview the order",
       description:
         "Shows exactly what would be ordered and returns a confirmationId, valid for 10 minutes. Orders nothing. " +
-        "Show the user the items, total and address, then wait for their answer.",
-      inputSchema: noInput,
+        "Show the user the items, total and address, then wait for their answer. " +
+        "If the user gave a price limit, always pass it as maxTotal.",
+      inputSchema: previewOrderInput,
       outputSchema: previewOutput,
       annotations: CHANGES,
     },
-    () => previewOrder(db, user.id),
+    ({ maxTotal }) => previewOrder(db, user.id, maxTotal ?? undefined),
   );
 
   addTool(

@@ -60,6 +60,13 @@ describe("safety", () => {
     expect(await search({}, { cuisine: "chinese", diet: "veg", excludeAllergens: ["soy"] })).toEqual(fromProfile);
   });
 
+  it("gives the real reason when nothing is found", async () => {
+    expect((await search({ diet: "veg", allergens: ["soy"] }, { cuisine: "chinese" })).emptyBecause).toContain("unsafe");
+    expect((await search({ city: "Delhi" }, { dish: "chicken biryani", maxPrice: 1 })).emptyBecause).toContain("does not mean that restaurants are closed");
+    expect((await search({}, { restaurant: "Spice Junction 13" })).emptyBecause).toContain("closed right now have a match: Spice Junction 13");
+    expect((await search({}, { dish: "masala dosa" })).emptyBecause).toBeNull();
+  });
+
   it("hides Fish Fry from someone allergic to fish", async () => {
     const city = "Mumbai"; // Bengaluru and Pune have no seafood restaurants
     expect(allDishes(await search({ city }, { dish: "fish fry" })).length).toBeGreaterThan(0);
